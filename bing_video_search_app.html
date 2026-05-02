@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); color: var(--color-text-primary); background: transparent; }
+  .app { padding: 1rem 0; }
+
+  .api-banner {
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .api-banner label { font-size: 12px; color: var(--color-text-secondary); display: block; margin-bottom: 6px; }
+  .api-banner input {
+    width: 100%;
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+  }
+  .api-hint { font-size: 11px; color: var(--color-text-tertiary); margin-top: 5px; }
+  .api-hint a { color: var(--color-text-info); }
+
+  .search-row { display: flex; gap: 8px; margin-bottom: 0.75rem; }
+  .search-row input {
+    flex: 1; padding: 9px 14px; font-size: 15px;
+    border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+  }
+  .search-row button {
+    padding: 9px 18px; font-size: 14px; font-weight: 500;
+    border-radius: var(--border-radius-md);
+    border: none;
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    cursor: pointer;
+  }
+  .search-row button:hover { opacity: 0.85; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .filters select {
+    font-size: 13px; padding: 6px 10px;
+    border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary); cursor: pointer;
+  }
+
+  .tabs {
+    display: flex; border-bottom: 0.5px solid var(--color-border-tertiary);
+    margin-bottom: 1.25rem;
+  }
+  .tab {
+    padding: 8px 16px; font-size: 14px; cursor: pointer;
+    border: none; border-bottom: 2px solid transparent;
+    color: var(--color-text-secondary); background: none;
+    margin-bottom: -0.5px;
+  }
+  .tab.active { color: var(--color-text-primary); border-bottom: 2px solid var(--color-text-primary); font-weight: 500; }
+
+  .status-bar { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 0.75rem; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 14px;
+  }
+
+  .video-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden; cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .video-card:hover { border-color: var(--color-border-secondary); }
+
+  .thumb-wrap {
+    position: relative; width: 100%; padding-top: 56.25%;
+    background: var(--color-background-secondary); overflow: hidden;
+  }
+  .thumb-wrap img {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .thumb-ph {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--color-text-tertiary); font-size: 28px;
+  }
+  .duration-badge {
+    position: absolute; bottom: 6px; right: 6px;
+    background: rgba(0,0,0,0.72); color: #fff;
+    font-size: 11px; padding: 2px 5px; border-radius: 4px;
+  }
+  .platform-badge {
+    position: absolute; top: 6px; left: 6px;
+    background: rgba(0,0,0,0.65); color: #fff;
+    font-size: 10px; padding: 2px 6px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .fav-btn {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(0,0,0,0.55); border: none; border-radius: 50%;
+    width: 28px; height: 28px; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; font-size: 14px;
+  }
+  .fav-btn:hover { background: rgba(0,0,0,0.8); }
+  .fav-btn.active { background: rgba(210,50,50,0.85); }
+
+  .card-info { padding: 10px 12px; }
+  .card-title {
+    font-size: 13px; font-weight: 500; line-height: 1.4; margin-bottom: 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta { font-size: 12px; color: var(--color-text-secondary); }
+  .card-meta .publisher { margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta .stats { display: flex; justify-content: space-between; }
+
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--color-text-secondary); font-size: 14px; }
+  .empty-state .icon { font-size: 36px; margin-bottom: 0.75rem; }
+
+  .loading { display: flex; gap: 6px; align-items: center; justify-content: center; padding: 2rem; color: var(--color-text-secondary); font-size: 14px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-tertiary); animation: bounce 1s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.15s; }
+  .dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+  .error-box {
+    background: var(--color-background-danger);
+    border: 0.5px solid var(--color-border-danger);
+    border-radius: var(--border-radius-md);
+    padding: 0.75rem 1rem;
+    font-size: 13px;
+    color: var(--color-text-danger);
+    margin-bottom: 1rem;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="api-banner">
+    <label>Bing Video Search API Key</label>
+    <input type="password" id="apiKey" placeholder="Paste your Bing Search API key here" />
+    <div class="api-hint">Get a free key at <a href="https://portal.azure.com" target="_blank">portal.azure.com</a> → Create a resource → Bing Search v7 (free tier: 1,000 calls/month)</div>
+  </div>
+
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="Search videos across YouTube, Vimeo, and more..." />
+    <button onclick="doSearch()">Search</button>
+  </div>
+
+  <div class="filters">
+    <select id="filterSort">
+      <option value="">Relevance</option>
+      <option value="Date">Newest first</option>
+      <option value="ViewCount">Most viewed</option>
+      <option value="Rating">Top rated</option>
+    </select>
+    <select id="filterDuration">
+      <option value="">Any length</option>
+      <option value="Short">Short (&lt;5 min)</option>
+      <option value="Medium">Medium (5–20 min)</option>
+      <option value="Long">Long (&gt;20 min)</option>
+    </select>
+    <select id="filterFreshness">
+      <option value="">Any date</option>
+      <option value="Day">Past 24 hours</option>
+      <option value="Week">Past week</option>
+      <option value="Month">Past month</option>
+    </select>
+    <select id="filterResolution">
+      <option value="">Any quality</option>
+      <option value="HD">HD only</option>
+    </select>
+    <select id="filterSafe">
+      <option value="Moderate">Moderate safe search</option>
+      <option value="Strict">Strict safe search</option>
+      <option value="Off">No filter</option>
+    </select>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('results', this)">Results</button>
+    <button class="tab" onclick="switchTab('favorites', this)">Favorites <span id="favCount"></span></button>
+  </div>
+
+  <div id="errorBox" class="error-box" style="display:none;"></div>
+  <div id="statusBar" class="status-bar"></div>
+  <div id="resultsArea"></div>
+</div>
+
+<script>
+  let results = [];
+  let favorites = [];
+  try { favorites = JSON.parse(localStorage.getItem('bing_vid_favs') || '[]'); } catch(e) {}
+  let currentTab = 'results';
+
+  function switchTab(tab, el) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    render();
+  }
+
+  function updateFavCount() {
+    document.getElementById('favCount').textContent = favorites.length ? '(' + favorites.length + ')' : '';
+  }
+
+  function isFav(id) { return favorites.some(f => f.id === id); }
+
+  function toggleFav(item, btn) {
+    if (isFav(item.id)) {
+      favorites = favorites.filter(f => f.id !== item.id);
+      btn.classList.remove('active');
+      btn.textContent = '♡';
+    } else {
+      favorites.push(item);
+      btn.classList.add('active');
+      btn.textContent = '♥';
+    }
+    try { localStorage.setItem('bing_vid_favs', JSON.stringify(favorites)); } catch(e) {}
+    updateFavCount();
+    if (currentTab === 'favorites') render();
+  }
+
+  function parseDuration(iso) {
+    if (!iso) return '';
+    const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!m) return '';
+    const h = parseInt(m[1] || 0);
+    const min = parseInt(m[2] || 0);
+    const sec = parseInt(m[3] || 0);
+    if (h > 0) return h + ':' + String(min).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+    return min + ':' + String(sec).padStart(2,'0');
+  }
+
+  function getPlatform(url) {
+    if (!url) return '';
+    if (url.includes('youtube.com') || url.includes('youtu.be')) return 'YouTube';
+    if (url.includes('vimeo.com')) return 'Vimeo';
+    if (url.includes('dailymotion.com')) return 'Dailymotion';
+    if (url.includes('tiktok.com')) return 'TikTok';
+    if (url.includes('twitch.tv')) return 'Twitch';
+    try { return new URL(url).hostname.replace('www.',''); } catch(e) { return ''; }
+  }
+
+  function formatViews(n) {
+    if (!n) return '';
+    if (n >= 1000000) return (n/1000000).toFixed(1) + 'M views';
+    if (n >= 1000) return Math.round(n/1000) + 'K views';
+    return n + ' views';
+  }
+
+  function makeCard(item) {
+    const card = document.createElement('div');
+    card.className = 'video-card';
+
+    const thumbWrap = document.createElement('div');
+    thumbWrap.className = 'thumb-wrap';
+
+    if (item.thumb) {
+      const img = document.createElement('img');
+      img.src = item.thumb;
+      img.alt = item.title;
+      img.onerror = () => { img.style.display = 'none'; };
+      thumbWrap.appendChild(img);
+    } else {
+      const ph = document.createElement('div');
+      ph.className = 'thumb-ph';
+      ph.textContent = '▶';
+      thumbWrap.appendChild(ph);
+    }
+
+    if (item.platform) {
+      const pb = document.createElement('span');
+      pb.className = 'platform-badge';
+      pb.textContent = item.platform;
+      thumbWrap.appendChild(pb);
+    }
+
+    if (item.duration) {
+      const dur = document.createElement('span');
+      dur.className = 'duration-badge';
+      dur.textContent = item.duration;
+      thumbWrap.appendChild(dur);
+    }
+
+    const favBtn = document.createElement('button');
+    favBtn.className = 'fav-btn' + (isFav(item.id) ? ' active' : '');
+    favBtn.textContent = isFav(item.id) ? '♥' : '♡';
+    favBtn.onclick = (e) => { e.stopPropagation(); toggleFav(item, favBtn); };
+    thumbWrap.appendChild(favBtn);
+
+    card.appendChild(thumbWrap);
+
+    const info = document.createElement('div');
+    info.className = 'card-info';
+
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = item.title;
+    info.appendChild(title);
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+
+    const pub = document.createElement('div');
+    pub.className = 'publisher';
+    pub.textContent = item.publisher || '';
+    meta.appendChild(pub);
+
+    const stats = document.createElement('div');
+    stats.className = 'stats';
+    stats.innerHTML = '<span>' + (item.views || '') + '</span><span>' + (item.date || '') + '</span>';
+    meta.appendChild(stats);
+
+    info.appendChild(meta);
+    card.appendChild(info);
+
+    card.onclick = () => { if (item.url) window.open(item.url, '_blank'); };
+    return card;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+
+  function clearError() {
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  function render() {
+    const area = document.getElementById('resultsArea');
+    const statusBar = document.getElementById('statusBar');
+    const items = currentTab === 'favorites' ? favorites : results;
+
+    if (items.length === 0) {
+      const label = currentTab === 'favorites'
+        ? 'No favorites saved yet. Heart a video to save it.'
+        : 'Search for videos above to see results from YouTube, Vimeo, and more.';
+      const icon = currentTab === 'favorites' ? '♡' : '▶';
+      area.innerHTML = '<div class="empty-state"><div class="icon">' + icon + '</div>' + label + '</div>';
+      statusBar.textContent = '';
+      return;
+    }
+
+    statusBar.textContent = currentTab === 'results'
+      ? items.length + ' result' + (items.length !== 1 ? 's' : '') + ' found'
+      : items.length + ' saved video' + (items.length !== 1 ? 's' : '');
+
+    const grid = document.createElement('div');
+    grid.className = 'results-grid';
+    items.forEach(item => grid.appendChild(makeCard(item)));
+    area.innerHTML = '';
+    area.appendChild(grid);
+  }
+
+  async function doSearch() {
+    clearError();
+    const query = document.getElementById('searchInput').value.trim();
+    const apiKey = document.getElementById('apiKey').value.trim();
+
+    if (!query) return;
+
+    if (!apiKey) {
+      showError('Please enter your Bing Search API key above to search.');
+      return;
+    }
+
+    document.getElementById('resultsArea').innerHTML = '<div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+    document.getElementById('statusBar').textContent = '';
+
+    const sortBy = document.getElementById('filterSort').value;
+    const duration = document.getElementById('filterDuration').value;
+    const freshness = document.getElementById('filterFreshness').value;
+    const resolution = document.getElementById('filterResolution').value;
+    const safe = document.getElementById('filterSafe').value;
+
+    const params = new URLSearchParams({
+      q: query,
+      count: 20,
+      mkt: 'en-US',
+      safeSearch: safe,
+    });
+    if (sortBy) params.set('sortBy', sortBy);
+    if (duration) params.set('videoLength', duration);
+    if (freshness) params.set('freshness', freshness);
+    if (resolution === 'HD') params.set('videoResolution', 'HD720p');
+
+    try {
+      const res = await fetch('https://api.cognitive.microsoft.com/bing/v7.0/videos/search?' + params, {
+        headers: {
+          'Ocp-Apim-Subscription-Key': apiKey
+        }
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        showError('Invalid API key. Please check your Bing Search API key and try again.');
+        document.getElementById('resultsArea').innerHTML = '';
+        return;
+      }
+
+      const data = await res.json();
+
+      if (data.error) {
+        showError(data.error.message || 'An error occurred. Please try again.');
+        document.getElementById('resultsArea').innerHTML = '';
+        return;
+      }
+
+      results = (data.value || []).map((v, i) => ({
+        id: v.videoId || v.contentUrl || i,
+        title: v.name || 'Untitled',
+        publisher: v.publisher ? v.publisher.map(p => p.name).join(', ') : '',
+        thumb: v.thumbnailUrl || '',
+        duration: parseDuration(v.duration),
+        views: formatViews(v.viewCount),
+        date: v.datePublished ? new Date(v.datePublished).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '',
+        url: v.contentUrl || v.hostPageUrl || '',
+        platform: getPlatform(v.contentUrl || v.hostPageUrl || ''),
+      }));
+
+      currentTab = 'results';
+      document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
+      render();
+      updateFavCount();
+
+    } catch (err) {
+      showError('Network error. Check your API key and internet connection.');
+      document.getElementById('resultsArea').innerHTML = '';
+    }
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+  updateFavCount();
+  render();
+</script>
+</body>
+</html>
